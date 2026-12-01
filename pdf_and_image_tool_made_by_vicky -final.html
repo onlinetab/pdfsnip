@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vicky's PDF & Image Studio — 100% On-Device</title>
+<!--
+  VICKY'S PDF & IMAGE STUDIO (Single-File Web App)
+  Branded: Made by Vicky
+  100% Client-Side: Everything runs inside your browser. No file is ever uploaded to a server.
+  Libraries loaded from public CDNs:
+    - pdf-lib-plus-encrypt (PDF manipulation + AES encryption)
+    - pdf.js (PDF rendering & text extraction)
+    - JSZip (ZIP archiving for multi-file outputs)
+    - Sortable.js (Drag & drop reordering)
+    - Tesseract.js (Client-side OCR)
+-->
+<style>
+:root{
+  --bg:#f6f5f1;--card:#ffffff;--side:#efede7;--tx:#141413;--mut:#6b6a65;--bd:#e2dfd7;
+  --pri:#ff4d29;--pri-h:#e03c1b;--pri-tx:#ffffff;--sec:#4f46e5;--soft:#fff0ec;
+  --ok:#15803d;--err:#b91c1c;
+  --sh:0 1px 2px rgba(20,20,19,.04),0 8px 24px -4px rgba(20,20,19,.06);
+  --r:16px
+}
+[data-theme=dark]{
+  --bg:#0c0c0e;--card:#16161a;--side:#111114;--tx:#f4f4f5;--mut:#9ca3af;--bd:#27272a;
+  --pri:#ff5c39;--pri-h:#ff7052;--pri-tx:#ffffff;--sec:#6366f1;--soft:#2a1410;
+  --ok:#4ade80;--err:#f87171;
+  --sh:0 2px 6px rgba(0,0,0,.5),0 12px 28px rgba(0,0,0,.4)
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:14.5px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);display:flex;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ===== SIDEBAR ===== */
+.sidebar{width:270px;flex:none;background:var(--side);border-right:1px solid var(--bd);display:flex;flex-direction:column;padding:22px 18px;position:sticky;top:0;height:100vh;overflow-y:auto;z-index:30}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.brand .logo{width:40px;height:40px;border-radius:12px;background:var(--pri);color:#fff;display:grid;place-items:center;box-shadow:0 6px 16px color-mix(in srgb,var(--pri) 35%,transparent)}
+.brand-txt b{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.brand-txt span{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pri);margin-top:2px}
+
+.nav-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:12px 8px 8px}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav-btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:11px;font-weight:600;font-size:13.5px;color:var(--mut);transition:all .15s}
+.nav-btn:hover{background:color-mix(in srgb,var(--tx) 6%,transparent);color:var(--tx)}
+.nav-btn.on{background:var(--card);color:var(--tx);box-shadow:0 2px 8px rgba(0,0,0,.06);border:1px solid var(--bd)}
+.nav-btn.on .dot{background:var(--pri)}
+.nav-btn .dot{width:7px;height:7px;border-radius:50%;background:transparent;margin-right:8px;display:inline-block}
+.nav-btn .cnt{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;background:color-mix(in srgb,var(--mut) 14%,transparent);padding:2px 7px;border-radius:99px}
+
+.side-foot{margin-top:auto;padding-top:18px;display:flex;flex-direction:column;gap:10px}
+.priv-pill{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);border:1px solid color-mix(in srgb,var(--ok) 25%,transparent);padding:8px 12px;border-radius:12px}
+.vicky-card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;font-size:12.5px}
+.vicky-card b{color:var(--pri)}
+
+/* ===== MAIN WORKSPACE ===== */
+.workspace{flex:1;min-width:0;display:flex;flex-direction:column}
+main{max-width:1160px;width:100%;margin:0 auto;padding:28px 28px 60px;flex:1}
+
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:26px;padding-bottom:22px;border-bottom:1px solid var(--bd)}
+.hero-copy h1{margin:0 0 6px;font-size:clamp(24px,3.2vw,34px);font-weight:800;letter-spacing:-.035em;line-height:1.15}
+.hero-copy h1 span{color:var(--pri)}
+.hero-copy p{margin:0;color:var(--mut);max-width:560px;font-size:14px}
+.search-wrap{flex:1 1 260px;max-width:340px;position:relative}
+.search{width:100%;padding:11px 16px;border:1px solid var(--bd);border-radius:12px;background:var(--card);outline:none;box-shadow:var(--sh);transition:border-color .15s,box-shadow .15s}
+.search:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 20%,transparent)}
+
+/* Bento Grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:16px}
+.card{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:20px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:12px;position:relative;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:var(--pri);box-shadow:0 16px 32px -8px color-mix(in srgb,var(--pri) 22%,transparent)}
+.card:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.card-top{display:flex;align-items:center;justify-content:space-between}
+.card .ico{width:42px;height:42px;border-radius:11px;background:var(--soft);color:var(--pri);display:grid;place-items:center}
+.card .tag{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--sec);background:color-mix(in srgb,var(--sec) 10%,transparent);padding:3px 8px;border-radius:6px}
+.card h3{margin:0;font-size:15.5px;font-weight:700;letter-spacing:-.01em}
+.card p{margin:0;color:var(--mut);font-size:13px;line-height:1.45}
+.empty{color:var(--mut);padding:40px;text-align:center;font-size:15px}
+
+footer{max-width:1160px;width:100%;margin:auto;padding:18px 28px 32px;color:var(--mut);font-size:12.5px;border-top:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+footer b{color:var(--pri)}
+
+/* ===== BUTTONS & INPUTS ===== */
+.btn{cursor:pointer;border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:9px 16px;font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center;transition:all .15s}
+.btn:hover{border-color:var(--pri)}
+.btn.pri{background:var(--pri);color:var(--pri-tx);border-color:var(--pri)}
+.btn.pri:hover{background:var(--pri-h)}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:8px}
+.btn.danger{color:var(--err)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.loading::after{content:"";width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.in,select.in,textarea.in{border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:8px 12px;min-width:0;max-width:100%}
+.in:focus{outline:2px solid color-mix(in srgb,var(--pri) 35%,transparent);border-color:var(--pri)}
+.in.xs{width:70px}.in.sm{width:110px}
+input[type=color].in{padding:2px;width:42px;height:34px}
+input[type=range]{accent-color:var(--pri)}
+textarea.in{width:100%;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut);font-weight:600}
+.fld .in{color:var(--tx);font-weight:400;font-size:14px}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:14px;cursor:pointer}
+.chk input{accent-color:var(--pri);width:16px;height:16px}
+.hint{font-size:12.5px;color:var(--mut);margin:4px 0}
+.note{background:color-mix(in srgb,var(--sec) 8%,var(--card));border:1px solid color-mix(in srgb,var(--sec) 20%,transparent);border-radius:12px;padding:10px 14px;font-size:13.5px;margin:10px 0}
+
+/* ===== MODAL ===== */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(12,12,14,.65);backdrop-filter:blur(5px);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto}
+.sheet{background:var(--bg);border:1px solid var(--bd);border-radius:20px;width:min(1020px,100%);box-shadow:0 24px 60px rgba(0,0,0,.4);display:flex;flex-direction:column;max-height:94vh;overflow:hidden}
+.sheet header{display:flex;align-items:center;gap:12px;padding:16px 22px;border-bottom:1px solid var(--bd);background:var(--card)}
+.sheet header h2{margin:0;font-size:18px;font-weight:800;flex:1;letter-spacing:-.01em}
+.x{cursor:pointer;border:0;background:color-mix(in srgb,var(--mut) 15%,transparent);color:var(--tx);width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1}
+.x:hover{background:color-mix(in srgb,var(--err) 18%,transparent);color:var(--err)}
+#m-body{padding:20px 22px 26px;overflow:auto;flex:1}
+.tool-desc{margin:0 0 14px;color:var(--mut)}
+#prog{padding:10px 22px;border-top:1px solid var(--bd);background:var(--card);display:flex;align-items:center;gap:12px}
+.bar{flex:1;height:10px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--pri);transition:width .15s}
+#prog-txt{font-size:13px;color:var(--mut);min-width:140px;max-width:50%}
+
+/* Dropzone & Lists */
+.dz{border:2px dashed var(--bd);border-radius:16px;padding:26px 16px;text-align:center;cursor:pointer;background:var(--card);transition:.15s;color:var(--mut)}
+.dz:hover,.dz.over,.dz:focus-visible{border-color:var(--pri);background:var(--soft);outline:none}
+.dz .ic{width:34px;height:34px;color:var(--pri)}
+.dz .dz-t{font-weight:700;color:var(--tx);margin-top:4px}
+.dz .dz-s{font-size:12.5px}
+.fileinfo{margin:10px 0;font-size:13.5px;color:var(--mut)}
+.fileinfo b{color:var(--tx)}
+.flist{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.frow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 12px}
+.frow .hd{cursor:grab;color:var(--mut);padding:0 4px;user-select:none}
+.frow .th{width:56px;height:70px;background:var(--soft);border-radius:6px;overflow:hidden;display:grid;place-items:center;flex:none}
+.frow .th canvas,.frow .th img{max-width:100%;max-height:100%}
+.frow .fi{flex:1;min-width:0}
+.frow .fi b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow .fi small{color:var(--mut)}
+
+/* Page Grid & Results */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin:12px 0}
+.pg{background:var(--card);border:2px solid var(--bd);border-radius:12px;padding:6px;cursor:pointer;text-align:center;user-select:none}
+.pg.sel{border-color:var(--pri);background:var(--soft)}
+.pg.ghost{opacity:.4}
+.pg-img{height:170px;display:grid;place-items:center;overflow:hidden;background:#fff;border-radius:8px}
+.pg-img canvas{max-width:100%;max-height:100%;transition:transform .2s}
+.pg-n{font-size:12.5px;margin-top:4px;color:var(--mut)}
+.pg.sel .pg-n{color:var(--pri);font-weight:700}
+.result{margin-top:16px;border:1px solid var(--ok);border-radius:14px;padding:14px;background:color-mix(in srgb,var(--ok) 7%,var(--card))}
+.result h4{margin:0 0 6px;color:var(--ok)}
+.result ul{margin:6px 0;padding-left:20px;font-size:13.5px}
+.prev{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.prev canvas,.prev img{max-height:220px;max-width:100%;border:1px solid var(--bd);border-radius:8px;background:#fff}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--bd);margin:6px 0 14px;flex-wrap:wrap}
+.tabs button{cursor:pointer;border:0;background:none;padding:9px 14px;border-bottom:3px solid transparent;font-weight:600;color:var(--mut)}
+.tabs button.on{color:var(--pri);border-bottom-color:var(--pri)}
+
+/* Signature & Annotator */
+.pa-nav{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.pa-scroll{overflow:auto;background:color-mix(in srgb,var(--mut) 20%,transparent);padding:10px;border-radius:12px;text-align:center}
+.pa-stage{position:relative;display:inline-block;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.25);line-height:0;touch-action:none}
+.pa-stage canvas{display:block}
+.pa-ov{position:absolute;inset:0;cursor:default}
+.pa-item{position:absolute;line-height:1.2;cursor:move}
+.pa-item.selected{outline:2px dashed var(--pri);outline-offset:2px}
+.pa-image img{width:100%;height:100%;display:block;pointer-events:none}
+.pa-rs{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:var(--pri);border:2px solid #fff;border-radius:50%;cursor:nwse-resize;display:none}
+.pa-item.selected .pa-rs,.pa-item.selected .pa-x{display:block}
+.pa-x{position:absolute;right:-10px;top:-12px;width:18px;height:18px;border-radius:50%;background:#dc2626;color:#fff;font-size:11px;line-height:18px;text-align:center;cursor:pointer;display:none;z-index:3}
+.sigcv{border:1px dashed var(--bd);border-radius:10px;background:#fff;max-width:100%;touch-action:none;cursor:crosshair}
+
+/* Image Editor */
+.ie{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}
+@media(max-width:820px){.ie{grid-template-columns:1fr}}
+.ie-view{position:relative;display:inline-block;line-height:0;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0/16px 16px;max-width:100%}
+.ie-view canvas{max-width:100%;height:auto}
+.crop{position:absolute;border:2px dashed #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.5);pointer-events:none}
+.ie-side{display:flex;flex-direction:column;gap:10px}
+.ie-side h5{margin:8px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.sl{display:grid;grid-template-columns:90px 1fr 36px;gap:6px;align-items:center;font-size:13px}
+
+/* Toasts */
+#toasts{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99;display:flex;flex-direction:column;gap:8px;align-items:center;width:min(520px,94vw)}
+.toast{background:#18181b;color:#fff;padding:10px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:14px;transition:opacity .4s;width:100%}
+.toast.error{background:#991b1b}.toast.ok{background:#166534}
+.toast.out{opacity:0}
+
+/* Responsive Mobile Layout */
+@media(max-width:860px){
+  body{flex-direction:column}
+  .sidebar{width:100%;height:auto;position:static;border-right:0;border-bottom:1px solid var(--bd);padding:14px 16px}
+  .nav{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .nav-btn{white-space:nowrap}
+  .nav-lbl,.side-foot .priv-pill{display:none}
+  .side-foot{flex-direction:row;align-items:center;justify-content:space-between;padding-top:10px;margin-top:8px;border-top:1px solid var(--bd)}
+  main{padding:20px 16px 50px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+  .card p{display:none}
+  .sheet{max-height:100vh;border-radius:0}
+  .modal{padding:0}
+  #prog-txt{display:none}
+}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <span class="logo">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+    </span>
+    <div class="brand-txt">
+      <b>PDF & Image Studio</b>
+      <span>Made by Vicky</span>
+    </div>
+  </div>
+
+  <div class="nav-lbl">Categories</div>
+  <nav class="nav" id="cat-nav">
+    <button class="nav-btn on" data-cat="all"><span><i class="dot"></i>All Tools</span><span class="cnt" id="cnt-all">16</span></button>
+    <button class="nav-btn" data-cat="organize"><span><i class="dot"></i>Organize & Pages</span><span class="cnt" id="cnt-organize">5</span></button>
+    <button class="nav-btn" data-cat="convert"><span><i class="dot"></i>Convert & OCR</span><span class="cnt" id="cnt-convert">4</span></button>
+    <button class="nav-btn" data-cat="edit"><span><i class="dot"></i>Edit & Sign</span><span class="cnt" id="cnt-edit">5</span></button>
+    <button class="nav-btn" data-cat="security"><span><i class="dot"></i>Security</span><span class="cnt" id="cnt-security">2</span></button>
+  </nav>
+
+  <div class="side-foot">
+    <div class="priv-pill">🔒 100% On-Device · Zero Uploads</div>
+    <div class="vicky-card">
+      <span>Crafted by <b>Vicky</b></span>
+      <button id="theme" class="btn sm" aria-label="Toggle dark mode">🌙 Dark</button>
+    </div>
+  </div>
+</aside>
+
+<div class="workspace">
+  <main>
+    <div class="hero">
+      <div class="hero-copy">
+        <h1>Your <span>PDF & Image</span> Studio</h1>
+        <p>Fast, private, browser-based tools. Everything runs locally on your device — no servers, no limits, no watermarks.</p>
+      </div>
+      <div class="search-wrap">
+        <input id="q" class="search" type="search" placeholder="Search tools (e.g. merge, OCR, sign)…" aria-label="Search tools">
+      </div>
+    </div>
+
+    <div id="grid" class="grid"></div>
+    <div id="none" class="empty" hidden>No tool matches your search or category.</div>
+  </main>
+
+  <footer>
+    <span>Tip: Libraries are cached after first load so most tools work offline.</span>
+    <b>Made by Vicky ❤️</b>
+  </footer>
+</div>
+
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="sheet">
+    <header>
+      <h2 id="m-title"></h2>
+      <button class="x" id="m-x" aria-label="Close">×</button>
+    </header>
+    <div id="m-body"></div>
+    <div id="prog" hidden>
+      <div class="bar"><i id="prog-bar"></i></div>
+      <span id="prog-txt"></span>
+    </div>
+  </div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<!-- ===== Libraries (CDN) ===== -->
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib-plus-encrypt@1.1.0/dist/pdf-lib-plus-encrypt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   CORE HELPERS
+   ===================================================================== */
+class AppError extends Error {}
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB';
+const baseName = n => n.replace(/\.[^.]+$/, '');
+const pad = (n, w = 3) => String(n).padStart(w, '0');
+
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k === 'html') e.innerHTML = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, '');
+    else e.setAttribute(k, v);
+  }
+  kids.flat(Infinity).forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); });
+  return e;
+}
+
+const ICONS = {
+  merge: '<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+  split: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+  compress: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
+  sign: '<path d="M3 17c3-6 5-9 7-9s-2 8 0 8 3-4 5-4 1 3 3 3"/><path d="M3 21h18"/>',
+  img2pdf: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+  pdf2img: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><circle cx="10" cy="14" r="1.3"/><path d="m17 19-3-3-4 3"/>',
+  extimg: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><path d="M9 8h.01"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  rotate: '<path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>',
+  trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>',
+  extpages: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 18v-6m-3 3 3-3 3 3"/>',
+  rearrange: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+  ocr: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+  water: '<path d="M12 2.7 5.6 9.1a9 9 0 1 0 12.8 0z"/>',
+  hash: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18 3 3 0 0 0 2-5 2 2 0 0 1 2-3h2a3 3 0 0 0 3-3 9 9 0 0 0-9-7z"/><circle cx="7.5" cy="11" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16.5" cy="11" r="1"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>'
+};
+const icon = n => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('class', 'ic');
+  s.innerHTML = ICONS[n] || '';
+  return s;
+};
+
+const field = (label, el, hint) => h('label', { class: 'fld' }, label, el, hint ? h('span', { class: 'hint' }, hint) : null);
+const sel = (opts, val, cls = 'in') => {
+  const s = h('select', { class: cls }, opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return h('option', { value: v }, l); }));
+  if (val != null) s.value = val;
+  return s;
+};
+const num = (v, min, max, step = 1, cls = 'in sm') => h('input', { type: 'number', class: cls, value: v, min, max, step });
+const chk = (label, on) => { const i = h('input', { type: 'checkbox', checked: !!on }); const l = h('label', { class: 'chk' }, i, label); l.cb = i; return l; };
+const txt = (ph, val = '', cls = 'in') => h('input', { type: 'text', class: cls, placeholder: ph, value: val });
+const row = (...k) => h('div', { class: 'row' }, ...k);
+const note = t => h('div', { class: 'note' }, t);
+
+function tabs(list) {
+  const bar = h('div', { class: 'tabs' }), panels = h('div'), built = {};
+  const show = id => {
+    $$('button', bar).forEach(b => b.classList.toggle('on', b.dataset.id === id));
+    list.forEach(([i, , fn]) => {
+      if (i === id && !built[i]) { built[i] = h('div'); panels.append(built[i]); fn(built[i]); }
+      if (built[i]) built[i].hidden = i !== id;
+    });
+  };
+  list.forEach(([id, label]) => bar.append(h('button', { 'data-id': id, onclick: () => show(id) }, label)));
+  const wrap = h('div', {}, bar, panels); show(list[0][0]); return wrap;
+}
+
+function toast(msg, kind = 'info') {
+  const t = h('div', { class: 'toast ' + kind, role: 'status' }, msg);
+  $('#toasts').append(t);
+  setTimeout(() => t.classList.add('out'), kind === 'error' ? 6500 : 3500);
+  setTimeout(() => t.remove(), 7000);
+}
+function fail(e) {
+  console.error(e);
+  const m = e instanceof AppError ? e.message : 'Something went wrong: ' + ((e && e.message) || e);
+  toast(m, 'error');
+}
+const LIBS = { PDFLib: 'pdf-lib', pdfjsLib: 'pdf.js', Tesseract: 'Tesseract.js', JSZip: 'JSZip', Sortable: 'Sortable.js' };
+function need(...names) {
+  for (const n of names) if (!window[n]) throw new AppError(`The "${LIBS[n] || n}" library could not be loaded. Check your internet connection and reload.`);
+}
+
+const P = {
+  set(p, t) { $('#prog').hidden = false; $('#prog-bar').style.width = Math.round(clamp(p, 0, 1) * 100) + '%'; $('#prog-txt').textContent = t || ''; },
+  hide() { $('#prog').hidden = true; }
+};
+async function run(btn, fn) {
+  if (btn.disabled) return;
+  btn.disabled = true; btn.classList.add('loading');
+  try { await fn(); } catch (e) { fail(e); } finally { btn.disabled = false; btn.classList.remove('loading'); P.hide(); }
+}
+const act = (label, fn, cls = 'btn pri') => { const b = h('button', { class: cls }, label); b.addEventListener('click', () => run(b, fn)); return b; };
+
+const URLS = new Set();
+const mkUrl = blob => { const u = URL.createObjectURL(blob); URLS.add(u); return u; };
+
+const IMG_EXT = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
+const isPdfFile = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+const isImgFile = f => /^image\//.test(f.type) || IMG_EXT.test(f.name);
+function checkKind(f, kinds) {
+  const ks = kinds.split(',');
+  if (ks.includes('pdf') && isPdfFile(f)) return true;
+  if (ks.includes('image') && isImgFile(f)) return true;
+  toast(`“${f.name}” is not a supported file type.`, 'error');
+  return false;
+}
+
+function dropzone({ kind = 'pdf', multiple = false, label, onFiles }) {
+  const accept = [kind.includes('pdf') ? '.pdf,application/pdf' : '', kind.includes('image') ? 'image/*' : ''].filter(Boolean).join(',');
+  const input = h('input', { type: 'file', accept, multiple, hidden: true });
+  const dz = h('div', { class: 'dz', tabindex: '0', role: 'button', 'aria-label': label || 'Choose files' },
+    icon('upload'), h('div', { class: 'dz-t' }, label || 'Drop a file here'),
+    h('div', { class: 'dz-s' }, 'or click to browse · processed on your device only'), input);
+  const handle = async files => {
+    const ok = [...files].filter(f => checkKind(f, kind));
+    if (!ok.length) return;
+    try { await onFiles(multiple ? ok : [ok[0]]); } catch (e) { fail(e); } finally { P.hide(); }
+  };
+  dz.addEventListener('click', () => input.click());
+  dz.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); handle(e.dataTransfer.files); });
+  input.addEventListener('change', () => { handle(input.files); input.value = ''; });
+  return dz;
+}
+
+/* =====================================================================
+   PDF LOADERS & RENDERING
+   ===================================================================== */
+const PDFJS_VER = '3.11.174';
+const pdfjsReady = (async () => {
+  if (!window.pdfjsLib) return;
+  const url = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VER}/pdf.worker.min.js`;
+  try { const r = await fetch(url); pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(await r.blob()); }
+  catch (e) { pdfjsLib.GlobalWorkerOptions.workerSrc = url; }
+})();
+const readBytes = async f => new Uint8Array(await f.arrayBuffer());
+const isPdfBytes = b => new TextDecoder('latin1').decode(b.subarray(0, Math.min(1024, b.length))).includes('%PDF-');
+
+async function openPdfJs(bytes, password) {
+  need('pdfjsLib'); await pdfjsReady;
+  try {
+    return await pdfjsLib.getDocument({
+      data: bytes.slice(), password, isEvalSupported: false,
+      cMapUrl: `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VER}/cmaps/`, cMapPacked: true
+    }).promise;
+  } catch (e) {
+    if (e && e.name === 'PasswordException') {
+      throw new AppError(e.code === 2 ? 'Incorrect password.' : 'This PDF is password-protected. Use "Unlock PDF" first.');
+    }
+    throw new AppError('Could not open this PDF — it may be corrupt.');
+  }
+}
+async function plLoad(bytes, opts) {
+  need('PDFLib');
+  try { return await PDFLib.PDFDocument.load(bytes, opts); }
+  catch (e) {
+    if (/encrypt/i.test((e && (e.message || e.name)) || '')) throw new AppError('This PDF is password-protected. Use "Unlock PDF" first.');
+    throw new AppError('This PDF looks corrupt or invalid.');
+  }
+}
+async function loadPdfFile(file) {
+  const bytes = await readBytes(file);
+  if (!isPdfBytes(bytes)) throw new AppError(`“${file.name}” is not a valid PDF.`);
+  const pdfjs = await openPdfJs(bytes);
+  return { file, name: file.name, bytes, size: bytes.length, pdfjs, pages: pdfjs.numPages };
+}
+function singlePdf(body, onLoad) {
+  const info = h('div', { class: 'fileinfo' }), area = h('div');
+  const dz = dropzone({ kind: 'pdf', label: 'Drop a PDF here', onFiles: async ([f]) => {
+    const e = await loadPdfFile(f);
+    info.replaceChildren(h('b', {}, e.name), ` · ${e.pages} page${e.pages > 1 ? 's' : ''} · ${fmtSize(e.size)}`);
+    area.replaceChildren(); await onLoad(e, area);
+  } });
+  body.append(dz, info, area);
+}
+
+async function renderPageToCanvas(doc, n, { scale, width, canvas } = {}) {
+  const page = await doc.getPage(n);
+  const v1 = page.getViewport({ scale: 1 });
+  let sc = width ? width / v1.width : (scale || 1);
+  const vp = page.getViewport({ scale: sc });
+  const c = canvas || document.createElement('canvas');
+  c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  return c;
+}
+const toBlob = (c, type = 'image/png', q) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new AppError('Could not create image.')), type, q));
+const blobBytes = async b => new Uint8Array(await b.arrayBuffer());
+const dataUrlBytes = u => { const s = atob(u.split(',')[1]); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+
+async function fileToCanvas(file, maxSide = 6000) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url;
+    await img.decode();
+    let w = img.naturalWidth, hh = img.naturalHeight; const k = Math.min(1, maxSide / Math.max(w, hh));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(hh * k));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c;
+  } catch (e) { throw new AppError(`Could not read image “${file.name}”.`); }
+  finally { URL.revokeObjectURL(url); }
+}
+
+function parseGroups(str, total) {
+  const groups = [];
+  for (const raw of String(str).split(',').map(s => s.trim()).filter(Boolean)) {
+    let a, b, m;
+    if ((m = raw.match(/^(\d+)$/))) a = b = +m[1];
+    else if ((m = raw.match(/^(\d*)\s*-\s*(\d*)$/)) && (m[1] || m[2])) { a = m[1] ? +m[1] : 1; b = m[2] ? +m[2] : total; }
+    else throw new AppError(`“${raw}” is not a valid page range (use e.g. 1-3, 5).`);
+    if (a < 1 || b > total || a > b) throw new AppError(`Range “${raw}” is outside 1–${total}.`);
+    groups.push(Array.from({ length: b - a + 1 }, (_, i) => a + i));
+  }
+  if (!groups.length) throw new AppError('Enter at least one page or range.');
+  return groups;
+}
+const parsePages = (s, t) => [...new Set(parseGroups(s, t).flat())];
+
+/* =====================================================================
+   RESULT BOX & DOWNLOAD
+   ===================================================================== */
+function saveBlob(blob, name) {
+  const a = h('a', { href: mkUrl(blob), download: name });
+  document.body.append(a); a.click(); setTimeout(() => a.remove(), 3000);
+}
+const asBlob = f => f.data instanceof Blob ? f.data : new Blob([f.data], { type: /\.pdf$/i.test(f.name) ? 'application/pdf' : /\.txt$/i.test(f.name) ? 'text/plain;charset=utf-8' : 'application/octet-stream' });
+async function deliver(files, zipName) {
+  if (files.length === 1) return saveBlob(asBlob(files[0]), files[0].name);
+  need('JSZip'); const z = new JSZip();
+  files.forEach(f => z.file(f.name, f.data));
+  const blob = await z.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } }, m => P.set(m.percent / 100, 'Creating ZIP…'));
+  saveBlob(blob, zipName || 'output.zip');
+}
+function resultBox() {
+  const el = h('div', { class: 'result', hidden: true });
+  el.show = async (files, opt = {}) => {
+    const many = files.length > 1;
+    const btn = h('button', { class: 'btn pri' }, many ? `⬇ Download ZIP (${files.length} files)` : `⬇ Download ${files[0].name}`);
+    btn.addEventListener('click', () => run(btn, () => deliver(files, opt.zipName)));
+    const prev = h('div', { class: 'prev' });
+    el.replaceChildren(h('h4', {}, '✅ Done'),
+      opt.note ? h('div', {}, opt.note) : null,
+      h('ul', {}, files.slice(0, 6).map(f => h('li', {}, `${f.name} — ${fmtSize(f.data.size ?? f.data.length)}`)), files.length > 6 ? h('li', {}, `…and ${files.length - 6} more`) : null),
+      prev, h('div', { class: 'row' }, btn));
+    el.hidden = false; el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    try {
+      const first = files[0];
+      if (/\.pdf$/i.test(first.name) && !opt.noPreview) {
+        const bytes = first.data instanceof Blob ? await blobBytes(first.data) : first.data;
+        const d = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+        for (let i = 1; i <= Math.min(d.numPages, 3); i++) prev.append(await renderPageToCanvas(d, i, { width: 220 }));
+      } else {
+        for (const f of files.slice(0, 8)) if (/\.(png|jpe?g|webp)$/i.test(f.name)) {
+          prev.append(h('img', { src: mkUrl(new Blob([f.data])), alt: f.name, style: 'max-height:150px' }));
+        }
+      }
+    } catch (e) {}
+  };
+  return el;
+}
+
+/* =====================================================================
+   MODAL & PAGE GRID
+   ===================================================================== */
+const TOOLS = [];
+const Modal = {
+  tok: { dead: true },
+  open(tool) {
+    this.tok = { dead: false };
+    $('#m-title').textContent = tool.title;
+    const body = $('#m-body'); body.replaceChildren(h('p', { class: 'tool-desc' }, tool.desc));
+    P.hide(); $('#modal').hidden = false; document.body.style.overflow = 'hidden';
+    try { tool.open(body); } catch (e) { fail(e); }
+  },
+  close() {
+    this.tok.dead = true; $('#modal').hidden = true; $('#m-body').replaceChildren(); P.hide();
+    document.body.style.overflow = ''; URLS.forEach(u => URL.revokeObjectURL(u)); URLS.clear();
+  }
+};
+
+function PageGrid(box, doc, o = {}) {
+  const tok = Modal.tok, S = { sel: new Set(), rot: {} };
+  box.className = 'pgrid'; box.replaceChildren();
+  const cells = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const cell = h('div', { class: 'pg', 'data-p': i }, h('div', { class: 'pg-img' }, '…'), h('div', { class: 'pg-n' }, 'Page ' + i));
+    if (o.select) cell.addEventListener('click', () => toggle(i));
+    box.append(cell); cells.push(cell);
+  }
+  function toggle(i, force) {
+    const on = force ?? !S.sel.has(i); on ? S.sel.add(i) : S.sel.delete(i);
+    cells[i - 1].classList.toggle('sel', on); o.onChange && o.onChange(S);
+  }
+  function applyRot(i) {
+    const c = cells[i - 1].querySelector('canvas'); if (!c) return;
+    const r = ((S.rot[i] || 0) % 360 + 360) % 360;
+    c.style.transform = `rotate(${r}deg)` + ((r === 90 || r === 270) && c.height > 0 ? ` scale(${Math.min(1, c.width / c.height)})` : '');
+  }
+  (async () => {
+    for (let i = 1; i <= doc.numPages; i++) {
+      if (tok.dead) return;
+      try { const c = await renderPageToCanvas(doc, i, { width: 200 }); cells[i - 1].firstChild.replaceChildren(c); applyRot(i); } catch (e) {}
+      await sleep(0);
+    }
+  })();
+  if (o.sort) new Sortable(box, { animation: 150, ghostClass: 'ghost', onEnd: () => o.onChange && o.onChange(S) });
+  return {
+    S,
+    order: () => [...box.children].map(c => +c.dataset.p),
+    selected: () => [...box.children].map(c => +c.dataset.p).filter(p => S.sel.has(p)),
+    selectAll: () => { for (let i = 1; i <= doc.numPages; i++) toggle(i, true); },
+    clear: () => { for (let i = 1; i <= doc.numPages; i++) toggle(i, false); },
+    invert: () => { for (let i = 1; i <= doc.numPages; i++) toggle(i); },
+    setSel: list => { for (let i = 1; i <= doc.numPages; i++) toggle(i, list.includes(i)); },
+    rotate(deg, all) { const list = all ? cells.map((_, i) => i + 1) : [...S.sel]; list.forEach(p => { S.rot[p] = ((S.rot[p] || 0) + deg) % 360; applyRot(p); }); },
+    resetRot() { S.rot = {}; cells.forEach((_, i) => applyRot(i + 1)); }
+  };
+}
+
+async function rasterDoc(pdfjs, { dpi = 150, quality = .85, textLayer = false } = {}) {
+  const L = PDFLib, out = await L.PDFDocument.create({ updateMetadata: false });
+  const font = textLayer ? await out.embedFont(L.StandardFonts.Helvetica) : null;
+  for (let n = 1; n <= pdfjs.numPages; n++) {
+    P.set((n - 1) / pdfjs.numPages, `Rendering page ${n}/${pdfjs.numPages}…`);
+    const pg = await pdfjs.getPage(n), v1 = pg.getViewport({ scale: 1 });
+    const vp = pg.getViewport({ scale: dpi / 72 }), c = document.createElement('canvas');
+    c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+    const img = await out.embedJpg(await blobBytes(await toBlob(c, 'image/jpeg', quality)));
+    const page = out.addPage([v1.width, v1.height]);
+    page.drawImage(img, { x: 0, y: 0, width: v1.width, height: v1.height });
+    if (textLayer) {
+      try {
+        const tc = await pg.getTextContent();
+        for (const it of tc.items) {
+          const s = (it.str || '').replace(/[^\x20-\x7E\xA0-\xFF]/g, '?'); if (!s.trim()) continue;
+          const [vx, vy] = v1.convertToViewportPoint(it.transform[4], it.transform[5]);
+          try { page.drawText(s, { x: vx, y: v1.height - vy, size: Math.max(4, Math.abs(it.height) || 8), font, opacity: 0 }); } catch (e) {}
+        }
+      } catch (e) {}
+    }
+    c.width = c.height = 0; await sleep(0);
+  }
+  return out;
+}
+
+/* =====================================================================
+   TOOLS (16 Client-Side Tools)
+   ===================================================================== */
+
+// 1. MERGE PDF
+TOOLS.push({ id: 'merge', cat: 'organize', tag: 'Organize', title: 'Merge PDF', icon: 'merge', desc: 'Combine several PDFs into one. Drag rows to set the order.', open(b) {
+  const items = []; let nid = 1; const list = h('div', { class: 'flist' }), out = resultBox();
+  const dz = dropzone({ kind: 'pdf', multiple: true, label: 'Drop PDF files here (two or more)', onFiles: async files => {
+    for (const f of files) { try { const e = await loadPdfFile(f); e.id = nid++; items.push(e); } catch (err) { fail(err); } }
+    draw();
+  } });
+  new Sortable(list, { handle: '.hd', animation: 150, onEnd: () => { const ids = [...list.children].map(c => +c.dataset.id); items.sort((a, c) => ids.indexOf(a.id) - ids.indexOf(c.id)); } });
+  function draw() {
+    list.replaceChildren(...items.map(e => {
+      const th = h('div', { class: 'th' }); renderPageToCanvas(e.pdfjs, 1, { width: 70 }).then(c => th.replaceChildren(c)).catch(() => {});
+      return h('div', { class: 'frow', 'data-id': e.id }, h('span', { class: 'hd' }, '☰'), th,
+        h('div', { class: 'fi' }, h('b', {}, e.name), h('small', {}, `${e.pages} pages · ${fmtSize(e.size)}`)),
+        h('button', { class: 'btn sm', onclick: () => { items.splice(items.indexOf(e), 1); draw(); } }, '✕'));
+    }));
+  }
+  b.append(dz, list, act('Merge PDFs', async () => {
+    if (items.length < 2) throw new AppError('Add at least two PDF files.');
+    const doc = await PDFLib.PDFDocument.create(); let i = 0;
+    for (const e of items) {
+      P.set(i++ / items.length, `Merging ${e.name}…`);
+      const src = await plLoad(e.bytes); (await doc.copyPages(src, src.getPageIndices())).forEach(p => doc.addPage(p)); await sleep(0);
+    }
+    await out.show([{ name: 'merged.pdf', data: await doc.save() }], { note: `${items.length} files → ${doc.getPageCount()} pages.` });
+  }), out);
+} });
+
+// 2. SPLIT PDF
+TOOLS.push({ id: 'split', cat: 'organize', tag: 'Organize', title: 'Split PDF', icon: 'split', desc: 'Split by custom page ranges, odd/even pages, every N pages, or every page as a ZIP.', open(b) {
+  singlePdf(b, (e, area) => {
+    const mode = sel([['ranges', 'Custom ranges (each range = 1 file)'], ['odd', 'Odd pages only'], ['even', 'Even pages only'], ['every', 'Every N pages'], ['each', 'Every page separately']], 'ranges');
+    const rng = txt('e.g. 1-3, 5, 8-', '1-' + Math.max(1, Math.ceil(e.pages / 2))), n = num(2, 1, e.pages), out = resultBox();
+    const f1 = field('Page ranges', rng), f2 = field('Pages per file', n); f2.hidden = true;
+    mode.addEventListener('change', () => { f1.hidden = mode.value !== 'ranges'; f2.hidden = mode.value !== 'every'; });
+    area.append(row(field('Split mode', mode), f1, f2), act('Split PDF', async () => {
+      const all = Array.from({ length: e.pages }, (_, i) => i + 1), base = baseName(e.name); let groups;
+      if (mode.value === 'ranges') groups = parseGroups(rng.value, e.pages);
+      else if (mode.value === 'odd') groups = [all.filter(p => p % 2)];
+      else if (mode.value === 'even') groups = [all.filter(p => p % 2 === 0)];
+      else { const step = mode.value === 'each' ? 1 : Math.max(1, Math.floor(+n.value) || 1); groups = []; for (let i = 1; i <= e.pages; i += step) groups.push(all.slice(i - 1, i - 1 + step)); }
+      groups = groups.filter(g => g.length);
+      if (!groups.length) throw new AppError('No pages match this selection.');
+      const src = await plLoad(e.bytes), files = [];
+      for (let k = 0; k < groups.length; k++) {
+        P.set(k / groups.length, `Creating file ${k + 1}/${groups.length}…`);
+        const d = await PDFLib.PDFDocument.create(); (await d.copyPages(src, groups[k].map(p => p - 1))).forEach(p => d.addPage(p));
+        files.push({ name: `${base}_part-${pad(k + 1)}.pdf`, data: await d.save() }); await sleep(0);
+      }
+      await out.show(files, { zipName: base + '_split.zip', note: `${files.length} file(s) created.` });
+    }), out);
+  });
+} });
+
+// 3. COMPRESS PDF
+TOOLS.push({ id: 'compress', cat: 'edit', tag: 'Optimize', title: 'Compress PDF', icon: 'compress', desc: 'Reduce PDF file size by optimizing quality and resolution.', open(b) {
+  singlePdf(b, (e, area) => {
+    const level = sel([['150', 'Balanced (150 DPI, good quality)'], ['110', 'Strong (110 DPI, smaller file)'], ['72', 'Maximum (72 DPI, smallest file)']], '150');
+    const q = num(75, 30, 95), out = resultBox();
+    area.append(note('Pages are re-rendered at the chosen DPI and JPEG quality to shrink file size.'),
+      row(field('Compression level', level), field('JPEG Quality %', q)), act('Compress PDF', async () => {
+        const d = await rasterDoc(e.pdfjs, { dpi: +level.value, quality: clamp(+q.value, 30, 95) / 100 });
+        const bytes = await d.save({ useObjectStreams: true });
+        const pct = Math.round((1 - bytes.length / e.size) * 100);
+        await out.show([{ name: baseName(e.name) + '_compressed.pdf', data: bytes }], { note: `Before: ${fmtSize(e.size)} → After: ${fmtSize(bytes.length)}` + (pct > 0 ? ` (${pct}% smaller)` : '') });
+      }), out);
+  });
+} });
+
+// 4. SIGN PDF
+TOOLS.push({ id: 'sign', cat: 'edit', tag: 'Sign', title: 'Sign PDF', icon: 'sign', desc: 'Draw or type a signature and place it anywhere on your PDF.', open(b) {
+  singlePdf(b, (e, area) => {
+    const out = resultBox(); let sigData = null, items = [], uid = 1, curPage = 1, W = 1, H = 1, k = 1, selItem = null;
+    const dc = h('canvas', { class: 'sigcv', width: 520, height: 180, style: 'width:100%;max-width:460px' });
+    const dx = dc.getContext('2d'); dx.lineWidth = 3; dx.lineCap = 'round';
+    let drawing = false, last = null;
+    const pt = ev => { const r = dc.getBoundingClientRect(); return [(ev.clientX - r.left) * dc.width / r.width, (ev.clientY - r.top) * dc.height / r.height]; };
+    dc.addEventListener('pointerdown', ev => { drawing = true; last = pt(ev); dc.setPointerCapture(ev.pointerId); dx.strokeStyle = '#111'; dx.beginPath(); dx.moveTo(...last); dx.lineTo(last[0] + .1, last[1] + .1); dx.stroke(); });
+    dc.addEventListener('pointermove', ev => { if (!drawing) return; const p = pt(ev); dx.beginPath(); dx.moveTo(...last); dx.lineTo(...p); dx.stroke(); last = p; });
+    ['pointerup', 'pointercancel'].forEach(ev => dc.addEventListener(ev, () => drawing = false));
+    const ti = txt('Type your name', ''), tc = h('canvas', { class: 'sigcv', width: 520, height: 150, style: 'width:100%;max-width:460px;cursor:default' });
+    ti.addEventListener('input', () => { const x = tc.getContext('2d'); x.clearRect(0, 0, tc.width, tc.height); x.fillStyle = '#111'; x.textBaseline = 'middle'; x.font = 'italic 68px "Brush Script MT",cursive'; x.fillText(ti.value, 20, 75, 480); });
+    const sigTabs = tabs([
+      ['draw', '✍ Draw', el => el.append(dc, row(h('button', { class: 'btn sm', onclick: () => dx.clearRect(0, 0, dc.width, dc.height) }, 'Clear')))],
+      ['type', 'Aa Type', el => el.append(field('Name', ti), tc)]
+    ]);
+    const useBtn = h('button', { class: 'btn pri sm', onclick: () => {
+      const active = $$('.tabs button.on', sigTabs)[0].dataset.id === 'draw' ? dc : tc;
+      sigData = { url: active.toDataURL('image/png'), aspect: active.height / active.width };
+      const w = .25, hh = w * sigData.aspect * W / H;
+      items.push({ id: uid++, page: curPage, x: .35, y: .7, w, h: hh, url: sigData.url, aspect: sigData.aspect });
+      renderOv(); toast('Signature placed! Drag to move or use corner handle to resize.', 'ok');
+    } }, 'Place Signature on Page');
+
+    const stage = h('div', { class: 'pa-stage' }), cv = h('canvas'), ov = h('div', { class: 'pa-ov' });
+    stage.append(cv, ov);
+    const pgLbl = h('span', {}, `Page 1 / ${e.pages}`);
+    const nav = h('div', { class: 'pa-nav' },
+      h('button', { class: 'btn sm', onclick: () => go(curPage - 1) }, '‹ Prev'), pgLbl,
+      h('button', { class: 'btn sm', onclick: () => go(curPage + 1) }, 'Next ›'),
+      useBtn);
+    async function go(n) {
+      curPage = clamp(n, 1, e.pages); pgLbl.textContent = `Page ${curPage} / ${e.pages}`;
+      const pg = await e.pdfjs.getPage(curPage), v1 = pg.getViewport({ scale: 1 });
+      W = v1.width; H = v1.height; const avail = Math.min(720, area.clientWidth || 680); k = avail / W;
+      const vp = pg.getViewport({ scale: k }); cv.width = vp.width; cv.height = vp.height;
+      stage.style.width = avail + 'px'; stage.style.height = (H * k) + 'px';
+      await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      renderOv();
+    }
+    function renderOv() {
+      ov.replaceChildren();
+      items.filter(it => it.page === curPage).forEach(it => {
+        const el = h('div', { class: 'pa-item pa-image' + (selItem === it ? ' selected' : ''), style: `left:${it.x * 100}%;top:${it.y * 100}%;width:${it.w * 100}%;height:${it.h * 100}%` },
+          h('img', { src: it.url }), h('span', { class: 'pa-rs' }), h('span', { class: 'pa-x', onclick: ev => { ev.stopPropagation(); items = items.filter(x => x !== it); renderOv(); } }, '✕'));
+        el.addEventListener('pointerdown', ev => {
+          ev.preventDefault(); selItem = it; renderOv();
+          const mode = ev.target.classList.contains('pa-rs') ? 'resize' : 'move', r = ov.getBoundingClientRect(), sx = ev.clientX, sy = ev.clientY, o = { ...it };
+          const mv = e2 => {
+            const dx2 = (e2.clientX - sx) / r.width, dy2 = (e2.clientY - sy) / r.height;
+            if (mode === 'move') { it.x = clamp(o.x + dx2, 0, 1 - it.w); it.y = clamp(o.y + dy2, 0, 1 - it.h); }
+            else { it.w = Math.max(.05, o.w + dx2); it.h = it.w * it.aspect * W / H; }
+            el.style.left = it.x * 100 + '%'; el.style.top = it.y * 100 + '%'; el.style.width = it.w * 100 + '%'; el.style.height = it.h * 100 + '%';
+          };
+          const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+          window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+        });
+        ov.append(el);
+      });
+    }
+    area.append(sigTabs, nav, h('div', { class: 'pa-scroll' }, stage), act('Apply Signature & Save PDF', async () => {
+      if (!items.length) throw new AppError('Place at least one signature on the PDF first.');
+      const d = await plLoad(e.bytes, { updateMetadata: false }), pgs = d.getPages();
+      for (const it of items) {
+        const pg = pgs[it.page - 1], { width, height } = pg.getSize();
+        const img = await d.embedPng(dataUrlBytes(it.url));
+        pg.drawImage(img, { x: it.x * width, y: height - (it.y + it.h) * height, width: it.w * width, height: it.h * height });
+      }
+      await out.show([{ name: baseName(e.name) + '_signed.pdf', data: await d.save() }]);
+    }), out);
+    go(1);
+  });
+} });
+
+// 5. IMAGES TO PDF
+TOOLS.push({ id: 'img2pdf', cat: 'convert', tag: 'Convert', title: 'Images to PDF', icon: 'img2pdf', desc: 'Combine JPG, PNG, or WEBP images into a single PDF.', open(b) {
+  const items = []; let nid = 1; const list = h('div', { class: 'flist' }), out = resultBox();
+  const size = sel([['A4', 'A4'], ['Letter', 'US Letter'], ['fit', 'Fit to image']], 'A4');
+  const orient = sel([['auto', 'Auto'], ['portrait', 'Portrait'], ['landscape', 'Landscape']], 'auto');
+  const margin = num(10, 0, 60, 1);
+  const dz = dropzone({ kind: 'image', multiple: true, label: 'Drop images here (JPG, PNG, WEBP…)', onFiles: async files => {
+    for (const f of files) items.push({ id: nid++, file: f, url: mkUrl(f) });
+    draw();
+  } });
+  new Sortable(list, { handle: '.hd', animation: 150, onEnd: () => { const ids = [...list.children].map(c => +c.dataset.id); items.sort((a, c) => ids.indexOf(a.id) - ids.indexOf(c.id)); } });
+  function draw() {
+    list.replaceChildren(...items.map(it => h('div', { class: 'frow', 'data-id': it.id }, h('span', { class: 'hd' }, '☰'), h('div', { class: 'th' }, h('img', { src: it.url })),
+      h('div', { class: 'fi' }, h('b', {}, it.file.name), h('small', {}, fmtSize(it.file.size))), h('button', { class: 'btn sm', onclick: () => { items.splice(items.indexOf(it), 1); draw(); } }, '✕'))));
+  }
+  b.append(dz, list, row(field('Page size', size), field('Orientation', orient), field('Margin (mm)', margin)),
+    act('Create PDF', async () => {
+      if (!items.length) throw new AppError('Add at least one image.');
+      const L = PDFLib, doc = await L.PDFDocument.create(), m = Math.max(0, +margin.value || 0) * 72 / 25.4;
+      for (let i = 0; i < items.length; i++) {
+        P.set(i / items.length, `Adding ${items[i].file.name}…`);
+        const c = await fileToCanvas(items[i].file, 4000);
+        const img = await doc.embedJpg(await blobBytes(await toBlob(c, 'image/jpeg', .9)));
+        let pw, ph;
+        if (size.value === 'fit') { pw = img.width * .75 + 2 * m; ph = img.height * .75 + 2 * m; }
+        else { [pw, ph] = L.PageSizes[size.value]; const land = orient.value === 'landscape' || (orient.value === 'auto' && img.width > img.height); if (land !== pw > ph) [pw, ph] = [ph, pw]; }
+        const page = doc.addPage([pw, ph]), aw = pw - 2 * m, ah = ph - 2 * m, k = Math.min(aw / img.width, ah / img.height), w = img.width * k, hh = img.height * k;
+        page.drawImage(img, { x: (pw - w) / 2, y: (ph - hh) / 2, width: w, height: hh });
+      }
+      await out.show([{ name: 'images.pdf', data: await doc.save() }]);
+    }), out);
+} });
+
+// 6. PDF TO IMAGES / TEXT
+TOOLS.push({ id: 'pdf2img', cat: 'convert', tag: 'Convert', title: 'PDF to Images / Text', icon: 'pdf2img', desc: 'Convert PDF pages to PNG/JPG images or extract selectable text (.txt).', open(b) {
+  singlePdf(b, (e, area) => {
+    const fmt = sel([['png', 'PNG Images'], ['jpg', 'JPG Images'], ['txt', 'Text (.txt)']], 'png');
+    const dpi = num(150, 72, 300), rng = txt('All pages (or e.g. 1-3, 5)'), out = resultBox();
+    area.append(row(field('Output Format', fmt), field('DPI (for images)', dpi), field('Pages', rng)), act('Convert', async () => {
+      const pages = rng.value.trim() ? parsePages(rng.value, e.pages) : Array.from({ length: e.pages }, (_, i) => i + 1), base = baseName(e.name), files = [];
+      if (fmt.value === 'txt') {
+        let all = '';
+        for (let k = 0; k < pages.length; k++) {
+          P.set(k / pages.length, `Extracting text from page ${pages[k]}…`);
+          const tc = await (await e.pdfjs.getPage(pages[k])).getTextContent();
+          all += `\n\n===== Page ${pages[k]} =====\n` + tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('');
+        }
+        if (!all.trim()) throw new AppError('No selectable text found. Use "PDF OCR" for scanned PDFs.');
+        files.push({ name: base + '.txt', data: new TextEncoder().encode(all.trim()) });
+      } else {
+        const sc = clamp(+dpi.value || 150, 72, 300) / 72, jpg = fmt.value === 'jpg';
+        for (let k = 0; k < pages.length; k++) {
+          P.set(k / pages.length, `Rendering page ${pages[k]}…`);
+          const c = await renderPageToCanvas(e.pdfjs, pages[k], { scale: sc });
+          files.push({ name: `${base}_page-${pad(pages[k])}.${jpg ? 'jpg' : 'png'}`, data: await blobBytes(await toBlob(c, jpg ? 'image/jpeg' : 'image/png', .9)) });
+        }
+      }
+      await out.show(files, { zipName: base + '_pages.zip' });
+    }), out);
+  });
+} });
+
+// 7. EXTRACT PDF IMAGES
+TOOLS.push({ id: 'extimg', cat: 'convert', tag: 'Extract', title: 'Extract PDF Images', icon: 'extimg', desc: 'Pull out embedded JPEG images directly from inside a PDF.', open(b) {
+  singlePdf(b, (e, area) => {
+    const out = resultBox();
+    area.append(act('Extract Embedded Images', async () => {
+      const L = PDFLib, doc = await plLoad(e.bytes, { updateMetadata: false }), ctx = doc.context, N = s => L.PDFName.of(s);
+      const res = [];
+      for (const [, obj] of ctx.enumerateIndirectObjects()) {
+        if (!(obj instanceof L.PDFRawStream)) continue;
+        const d = obj.dict; if (ctx.lookup(d.get(N('Subtype'))) !== N('Image')) continue;
+        const f = ctx.lookup(d.get(N('Filter')));
+        if (f instanceof L.PDFName && f.decodeText() === 'DCTDecode') res.push({ ext: 'jpg', data: obj.contents.slice() });
+      }
+      if (!res.length) throw new AppError('No embedded JPEG images found. Use "PDF to Images" to render pages.');
+      await out.show(res.map((r, i) => ({ name: `${baseName(e.name)}_img-${pad(i + 1)}.${r.ext}`, data: r.data })), { zipName: baseName(e.name) + '_images.zip' });
+    }), out);
+  });
+} });
+
+// 8. ROTATE PDF PAGES
+TOOLS.push({ id: 'rotate', cat: 'organize', tag: 'Organize', title: 'Rotate PDF Pages', icon: 'rotate', desc: 'Rotate selected pages or all pages by 90°, 180°, or 270°.', open(b) {
+  singlePdf(b, (e, area) => {
+    const g = h('div'), out = resultBox(), grid = PageGrid(g, e.pdfjs, { select: true });
+    const mk = (l, d, all) => h('button', { class: 'btn sm', onclick: () => { if (!all && !grid.S.sel.size) return toast('Select pages first.', 'error'); grid.rotate(d, all); } }, l);
+    area.append(row(h('b', {}, 'Selected:'), mk('⟳ 90°', 90), mk('↻ 180°', 180), mk('⟲ 270°', 270), h('b', {}, 'All:'), mk('⟳ 90° All', 90, 1), h('button', { class: 'btn sm', onclick: grid.resetRot }, 'Reset')),
+      g, act('Apply & Save PDF', async () => {
+        const d = await plLoad(e.bytes, { updateMetadata: false }), pages = d.getPages(); let n = 0;
+        Object.entries(grid.S.rot).forEach(([p, deg]) => { if (deg % 360) { const pg = pages[p - 1]; pg.setRotation(PDFLib.degrees(((pg.getRotation().angle + deg) % 360 + 360) % 360)); n++; } });
+        if (!n) throw new AppError('No page has been rotated.');
+        await out.show([{ name: baseName(e.name) + '_rotated.pdf', data: await d.save() }]);
+      }), out);
+  });
+} });
+
+// 9. REMOVE PDF PAGES
+TOOLS.push({ id: 'remove', cat: 'organize', tag: 'Organize', title: 'Remove PDF Pages', icon: 'trash', desc: 'Click pages in the thumbnails to select them, then delete them.', open(b) {
+  singlePdf(b, (e, area) => {
+    const g = h('div'), out = resultBox(), cnt = h('b', {}, '0 pages selected');
+    const grid = PageGrid(g, e.pdfjs, { select: true, onChange: S => { cnt.textContent = `${S.sel.size} page(s) selected`; } });
+    area.append(row(cnt, h('button', { class: 'btn sm', onclick: grid.clear }, 'Clear'), h('button', { class: 'btn sm', onclick: grid.invert }, 'Invert')),
+      g, act('Delete Selected Pages', async () => {
+        const s = grid.selected(); if (!s.length) throw new AppError('Select at least one page.');
+        if (s.length >= e.pages) throw new AppError('Cannot delete all pages.');
+        const d = await plLoad(e.bytes, { updateMetadata: false }); [...s].sort((a, c) => c - a).forEach(p => d.removePage(p - 1));
+        await out.show([{ name: baseName(e.name) + '_removed.pdf', data: await d.save() }]);
+      }), out);
+  });
+} });
+
+// 10. EXTRACT PDF PAGES
+TOOLS.push({ id: 'extpages', cat: 'organize', tag: 'Organize', title: 'Extract PDF Pages', icon: 'extpages', desc: 'Select pages and save them as a new PDF.', open(b) {
+  singlePdf(b, (e, area) => {
+    const g = h('div'), out = resultBox(), rng = txt('e.g. 1-3, 7');
+    const grid = PageGrid(g, e.pdfjs, { select: true });
+    rng.addEventListener('change', () => { try { grid.setSel(rng.value.trim() ? parsePages(rng.value, e.pages) : []); } catch (err) { fail(err); } });
+    area.append(row(field('Pages (or click thumbnails)', rng), h('button', { class: 'btn sm', onclick: grid.selectAll }, 'Select all'), h('button', { class: 'btn sm', onclick: grid.clear }, 'Clear')),
+      g, act('Extract Pages', async () => {
+        const list = grid.selected(); if (!list.length) throw new AppError('Select pages to extract.');
+        const src = await plLoad(e.bytes), d = await PDFLib.PDFDocument.create();
+        (await d.copyPages(src, list.map(p => p - 1))).forEach(p => d.addPage(p));
+        await out.show([{ name: baseName(e.name) + '_extracted.pdf', data: await d.save() }]);
+      }), out);
+  });
+} });
+
+// 11. REARRANGE PDF PAGES
+TOOLS.push({ id: 'rearrange', cat: 'organize', tag: 'Organize', title: 'Rearrange PDF Pages', icon: 'rearrange', desc: 'Drag and drop page thumbnails into any order.', open(b) {
+  singlePdf(b, (e, area) => {
+    const g = h('div'), out = resultBox(), grid = PageGrid(g, e.pdfjs, { sort: true });
+    area.append(row(h('button', { class: 'btn sm', onclick: () => { [...g.children].reverse().forEach(c => g.append(c)); } }, '⇅ Reverse order'), h('span', { class: 'hint' }, 'Drag thumbnails to reorder.')),
+      g, act('Save New Order', async () => {
+        const order = grid.order(), src = await plLoad(e.bytes), d = await PDFLib.PDFDocument.create();
+        (await d.copyPages(src, order.map(p => p - 1))).forEach(p => d.addPage(p));
+        await out.show([{ name: baseName(e.name) + '_rearranged.pdf', data: await d.save() }]);
+      }), out);
+  });
+} });
+
+// 12. PROTECT PDF
+TOOLS.push({ id: 'protect', cat: 'security', tag: 'Security', title: 'Protect PDF', icon: 'lock', desc: 'Add AES password encryption to your PDF.', open(b) {
+  singlePdf(b, (e, area) => {
+    const p1 = h('input', { type: 'password', class: 'in', placeholder: 'Enter password' });
+    const p2 = h('input', { type: 'password', class: 'in', placeholder: 'Confirm password' });
+    const out = resultBox();
+    area.append(row(field('Password', p1), field('Confirm Password', p2)), act('Protect PDF', async () => {
+      if (!p1.value) throw new AppError('Enter a password.');
+      if (p1.value !== p2.value) throw new AppError('Passwords do not match.');
+      const d = await plLoad(e.bytes, { updateMetadata: false });
+      await d.encrypt({ userPassword: p1.value, ownerPassword: p1.value + '-owner', permissions: { printing: 'highResolution', copying: true, modifying: false } });
+      await out.show([{ name: baseName(e.name) + '_protected.pdf', data: await d.save() }], { noPreview: true, note: 'PDF encrypted with AES password.' });
+    }), out);
+  });
+} });
+
+// 13. UNLOCK PDF
+TOOLS.push({ id: 'unlock', cat: 'security', tag: 'Security', title: 'Unlock PDF', icon: 'unlock', desc: 'Remove password protection when you know the password.', open(b) {
+  let bytes = null, name = ''; const info = h('div', { class: 'fileinfo' }), area = h('div', { hidden: true }), out = resultBox();
+  const pw = h('input', { type: 'password', class: 'in', placeholder: 'Enter PDF password' });
+  const dz = dropzone({ kind: 'pdf', label: 'Drop a password-protected PDF here', onFiles: async ([f]) => {
+    bytes = await readBytes(f); name = f.name; info.replaceChildren(h('b', {}, f.name), ` · ${fmtSize(bytes.length)}`); area.hidden = false;
+  } });
+  area.append(row(field('Password', pw)), act('Unlock PDF', async () => {
+    const doc = await openPdfJs(bytes, pw.value || undefined);
+    const d = await rasterDoc(doc, { dpi: 200, quality: .9, textLayer: true });
+    await out.show([{ name: baseName(name) + '_unlocked.pdf', data: await d.save({ useObjectStreams: true }) }]);
+  }), out);
+  b.append(dz, info, area);
+} });
+
+// 14. ADD WATERMARK
+TOOLS.push({ id: 'watermark', cat: 'edit', tag: 'Stamp', title: 'Add Watermark', icon: 'water', desc: 'Stamp a text watermark with custom opacity, angle, and position.', open(b) {
+  singlePdf(b, (e, area) => {
+    const tx = txt('Watermark text', 'CONFIDENTIAL'), size = num(54, 10, 200), col = h('input', { type: 'color', class: 'in', value: '#808080' });
+    const op = h('input', { type: 'range', min: 10, max: 100, value: 30 }), ang = num(45, -180, 180), out = resultBox();
+    area.append(row(field('Text', tx), field('Size', size), field('Colour', col), field('Opacity %', op), field('Angle °', ang)),
+      act('Add Watermark', async () => {
+        if (!tx.value.trim()) throw new AppError('Enter watermark text.');
+        const d = await plLoad(e.bytes, { updateMetadata: false }), font = await d.embedFont(PDFLib.StandardFonts.HelveticaBold);
+        const rgb = parseInt(col.value.slice(1), 16), c = PDFLib.rgb((rgb >> 16 & 255) / 255, (rgb >> 8 & 255) / 255, (rgb & 255) / 255);
+        d.getPages().forEach(pg => {
+          const { width, height } = pg.getSize(), sz = +size.value || 54, w = font.widthOfTextAtSize(tx.value, sz);
+          pg.drawText(tx.value, { x: (width - w) / 2, y: height / 2, size: sz, font, color: c, opacity: +op.value / 100, rotate: PDFLib.degrees(+ang.value || 0) });
+        });
+        await out.show([{ name: baseName(e.name) + '_watermarked.pdf', data: await d.save() }]);
+      }), out);
+  });
+} });
+
+// 15. ADD PAGE NUMBERS
+TOOLS.push({ id: 'pagenum', cat: 'edit', tag: 'Stamp', title: 'Add Page Numbers', icon: 'hash', desc: 'Add page numbers (e.g. Page 1 of N) to every page.', open(b) {
+  singlePdf(b, (e, area) => {
+    const pos = sel([['bc', 'Bottom Centre'], ['br', 'Bottom Right'], ['bl', 'Bottom Left'], ['tc', 'Top Centre']], 'bc');
+    const fmt = sel([['{n}', '1'], ['Page {n} of {total}', 'Page 1 of N'], ['{n} / {total}', '1 / N']], 'Page {n} of {total}');
+    const start = num(1, 0, 9999), out = resultBox();
+    area.append(row(field('Position', pos), field('Format', fmt), field('Start at', start)), act('Add Page Numbers', async () => {
+      const d = await plLoad(e.bytes, { updateMetadata: false }), font = await d.embedFont(PDFLib.StandardFonts.Helvetica), pgs = d.getPages(), s0 = +start.value || 1;
+      pgs.forEach((pg, i) => {
+        const { width, height } = pg.getSize(), t = fmt.value.replace('{n}', s0 + i).replace('{total}', s0 + pgs.length - 1), w = font.widthOfTextAtSize(t, 10);
+        const x = pos.value[1] === 'l' ? 24 : pos.value[1] === 'r' ? width - 24 - w : (width - w) / 2;
+        const y = pos.value[0] === 'b' ? 20 : height - 30;
+        pg.drawText(t, { x, y, size: 10, font, color: PDFLib.rgb(0.2, 0.2, 0.2) });
+      });
+      await out.show([{ name: baseName(e.name) + '_numbered.pdf', data: await d.save() }]);
+    }), out);
+  });
+} });
+
+// 16. PDF OCR
+TOOLS.push({ id: 'ocr', cat: 'convert', tag: 'OCR', title: 'PDF OCR', icon: 'ocr', desc: 'Extract text from scanned PDFs using Tesseract.js (English & Hindi).', open(b) {
+  singlePdf(b, (e, area) => {
+    const lang = sel([['eng', 'English'], ['hin', 'Hindi (हिन्दी)'], ['eng+hin', 'English + Hindi']], 'eng'), rng = txt('All pages (or e.g. 1-3)'), out = resultBox();
+    area.append(note('OCR runs locally in your browser. Language data downloads once and is cached.'),
+      row(field('Language', lang), field('Pages', rng)), act('Run OCR', async () => {
+        need('Tesseract');
+        const pages = rng.value.trim() ? parsePages(rng.value, e.pages) : Array.from({ length: e.pages }, (_, i) => i + 1);
+        const worker = await Tesseract.createWorker(lang.value, 1, { logger: m => { if (m.status === 'recognizing text') P.set(m.progress, 'Recognizing text…'); } });
+        let text = '';
+        try {
+          for (let k = 0; k < pages.length; k++) {
+            P.set(k / pages.length, `OCR on page ${pages[k]}…`);
+            const c = await renderPageToCanvas(e.pdfjs, pages[k], { scale: 200 / 72 });
+            const { data } = await worker.recognize(c);
+            text += `\n\n===== Page ${pages[k]} =====\n${(data.text || '').trim()}`;
+          }
+        } finally { await worker.terminate(); }
+        await out.show([{ name: baseName(e.name) + '_ocr.txt', data: new TextEncoder().encode(text.trim()) }]);
+      }), out);
+  });
+} });
+
+// 17. IMAGE EDITOR
+TOOLS.push({ id: 'imgedit', cat: 'edit', tag: 'Image', title: 'Image Editor', icon: 'palette', desc: 'Crop, rotate, resize, adjust light/color/sharpness, apply presets, and convert between JPG, PNG, and WEBP.', open(b) {
+  let orig = null, work = null, name = 'image';
+  const defAdj = () => ({ exp: 0, b: 0, c: 0, hi: 0, sh: 0, sat: 0, temp: 0, tint: 0, sharp: 0, blur: 0, vig: 0, angle: 0, gray: false });
+  const adj = defAdj();
+  const view = h('canvas'), crop = h('div', { class: 'crop', hidden: true }), box = h('div', { class: 'ie-view' }, view, crop), ui = h('div', { class: 'ie' }), side = h('div', { class: 'ie-side' });
+  let cropRect = null, cropOn = false, drag = null;
+  const w = num(0, 1, 20000), hh = num(0, 1, 20000), fmt = sel([['jpeg', 'JPG'], ['png', 'PNG'], ['webp', 'WEBP']], 'jpeg'), q = h('input', { type: 'range', min: 40, max: 100, value: 90 });
+  const clone = c => { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); return o; };
+
+  function applyAdj(srcCanvas, scale = 1) {
+    const W = srcCanvas.width, H = srcCanvas.height;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+
+    // 1. Fine Angle Rotation & Blur
+    x.save();
+    if (adj.blur > 0 && 'filter' in x) x.filter = `blur(${(adj.blur * scale).toFixed(2)}px)`;
+    if (adj.angle !== 0) {
+      x.translate(W / 2, H / 2);
+      x.rotate(adj.angle * Math.PI / 180);
+      x.drawImage(srcCanvas, -W / 2, -H / 2);
+    } else {
+      x.drawImage(srcCanvas, 0, 0);
+    }
+    x.restore();
+    if (adj.blur > 0 && !('filter' in x)) {
+      const f = 1 + adj.blur * scale, t = document.createElement('canvas');
+      t.width = Math.max(1, W / f | 0); t.height = Math.max(1, H / f | 0);
+      t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+      x.clearRect(0, 0, W, H); x.imageSmoothingQuality = 'high'; x.drawImage(t, 0, 0, W, H);
+    }
+
+    // 2. Pixel-level Light & Color Adjustments
+    const hasPx = adj.exp || adj.b || adj.c || adj.hi || adj.sh || adj.sat || adj.temp || adj.tint || adj.gray;
+    if (hasPx) {
+      const id = x.getImageData(0, 0, W, H), p = id.data;
+      const expMul = Math.pow(2, adj.exp / 50);
+      const cf = (259 * (adj.c + 255)) / (255 * (259 - adj.c));
+      const bo = adj.b * 2.55;
+      const satMul = 1 + adj.sat / 100;
+      const tempV = adj.temp * 0.65;
+      const tintV = adj.tint * 0.55;
+      const hiV = adj.hi * 0.85;
+      const shV = adj.sh * 0.85;
+
+      for (let i = 0; i < p.length; i += 4) {
+        let r = p[i] * expMul, g = p[i + 1] * expMul, bl = p[i + 2] * expMul;
+
+        // Temperature (warm/cool) & Tint (green/magenta)
+        if (tempV) { r += tempV; bl -= tempV; }
+        if (tintV) { g -= tintV; r += tintV * 0.35; bl += tintV * 0.35; }
+
+        // Highlights & Shadows
+        if (hiV || shV) {
+          const lum = (0.299 * r + 0.587 * g + 0.114 * bl) / 255;
+          if (shV) { const sw = Math.pow(1 - clamp(lum, 0, 1), 2); r += shV * sw; g += shV * sw; bl += shV * sw; }
+          if (hiV) { const hw = Math.pow(clamp(lum, 0, 1), 2); r += hiV * hw; g += hiV * hw; bl += hiV * hw; }
+        }
+
+        // Brightness & Contrast
+        if (adj.b || adj.c) {
+          r = cf * (r + bo - 128) + 128;
+          g = cf * (g + bo - 128) + 128;
+          bl = cf * (bl + bo - 128) + 128;
+        }
+
+        // Saturation / Grayscale
+        if (adj.gray) {
+          r = g = bl = 0.299 * r + 0.587 * g + 0.114 * bl;
+        } else if (adj.sat) {
+          const l = 0.299 * r + 0.587 * g + 0.114 * bl;
+          r = l + (r - l) * satMul;
+          g = l + (g - l) * satMul;
+          bl = l + (bl - l) * satMul;
+        }
+
+        p[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+        p[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+        p[i + 2] = bl < 0 ? 0 : bl > 255 ? 255 : bl;
+      }
+      x.putImageData(id, 0, 0);
+    }
+
+    // 3. Sharpness (3x3 Convolution Kernel)
+    if (adj.sharp > 0) {
+      const k = (adj.sharp / 100) * 1.4;
+      const src = x.getImageData(0, 0, W, H), dst = x.createImageData(W, H);
+      const s = src.data, d = dst.data, w4 = W * 4;
+      for (let y = 0; y < H; y++) {
+        for (let col = 0; col < W; col++) {
+          const idx = (y * W + col) * 4;
+          if (y === 0 || y === H - 1 || col === 0 || col === W - 1) {
+            d[idx] = s[idx]; d[idx + 1] = s[idx + 1]; d[idx + 2] = s[idx + 2]; d[idx + 3] = s[idx + 3];
+            continue;
+          }
+          for (let ch = 0; ch < 3; ch++) {
+            const center = s[idx + ch];
+            const neighbors = s[idx - 4 + ch] + s[idx + 4 + ch] + s[idx - w4 + ch] + s[idx + w4 + ch];
+            const val = center * (1 + 4 * k) - neighbors * k;
+            d[idx + ch] = val < 0 ? 0 : val > 255 ? 255 : val;
+          }
+          d[idx + 3] = s[idx + 3];
+        }
+      }
+      x.putImageData(dst, 0, 0);
+    }
+
+    // 4. Vignette
+    if (adj.vig > 0) {
+      const rOuter = Math.hypot(W / 2, H / 2);
+      const grad = x.createRadialGradient(W / 2, H / 2, rOuter * 0.3, W / 2, H / 2, rOuter);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, `rgba(0,0,0,${(adj.vig / 100 * 0.85).toFixed(2)})`);
+      x.fillStyle = grad;
+      x.fillRect(0, 0, W, H);
+    }
+    return c;
+  }
+
+  function render() {
+    if (!work) return;
+    const k = Math.min(1, 800 / work.width), pv = document.createElement('canvas');
+    pv.width = Math.max(1, Math.round(work.width * k)); pv.height = Math.max(1, Math.round(work.height * k));
+    pv.getContext('2d').drawImage(work, 0, 0, pv.width, pv.height);
+    const out = applyAdj(pv, k);
+    view.width = out.width; view.height = out.height; view.getContext('2d').drawImage(out, 0, 0);
+    w.value = work.width; hh.value = work.height;
+  }
+
+  const rot = deg => { if (!work) return; const o = document.createElement('canvas'); o.width = work.height; o.height = work.width; const x = o.getContext('2d'); x.translate(o.width / 2, o.height / 2); x.rotate(deg * Math.PI / 180); x.drawImage(work, -work.width / 2, -work.height / 2); work = o; render(); };
+  const flip = hor => { if (!work) return; const o = document.createElement('canvas'); o.width = work.width; o.height = work.height; const x = o.getContext('2d'); x.translate(hor ? work.width : 0, hor ? 0 : work.height); x.scale(hor ? -1 : 1, hor ? 1 : -1); x.drawImage(work, 0, 0); work = o; render(); };
+
+  view.addEventListener('pointerdown', e => { if (!cropOn) return; const r = view.getBoundingClientRect(); drag = { x: e.clientX - r.left, y: e.clientY - r.top, r }; view.setPointerCapture(e.pointerId); });
+  view.addEventListener('pointermove', e => { if (!drag) return; const r = drag.r, cx = clamp(e.clientX - r.left, 0, r.width), cy = clamp(e.clientY - r.top, 0, r.height); cropRect = { x: Math.min(drag.x, cx), y: Math.min(drag.y, cy), w: Math.abs(cx - drag.x), h: Math.abs(cy - drag.y), cw: r.width, ch: r.height }; Object.assign(crop.style, { left: cropRect.x + 'px', top: cropRect.y + 'px', width: cropRect.w + 'px', height: cropRect.h + 'px' }); crop.hidden = false; });
+  view.addEventListener('pointerup', () => { drag = null; });
+
+  const slMap = {};
+  const sl = (label, key, min = -100, max = 100, unit = '') => {
+    const i = h('input', { type: 'range', min, max, value: adj[key] }), v = h('span', {}, adj[key] + unit);
+    i.addEventListener('input', () => { adj[key] = +i.value; v.textContent = i.value + unit; render(); });
+    slMap[key] = { i, v, unit };
+    return h('div', { class: 'sl' }, label, i, v);
+  };
+  const syncUI = () => {
+    Object.entries(slMap).forEach(([k, { i, v, unit }]) => { i.value = adj[k]; v.textContent = adj[k] + unit; });
+  };
+  const applyPreset = p => {
+    Object.assign(adj, defAdj(), p);
+    syncUI();
+    render();
+  };
+
+  side.append(
+    h('h5', {}, 'Quick Presets'),
+    row(
+      h('button', { class: 'btn sm', onclick: () => applyPreset({}) }, 'Original'),
+      h('button', { class: 'btn sm', onclick: () => applyPreset({ c: 18, hi: -15, sh: 20, sat: 15, sharp: 20 }) }, 'Auto'),
+      h('button', { class: 'btn sm', onclick: () => applyPreset({ c: 22, sat: 42, sharp: 25, exp: 5 }) }, 'Vivid'),
+      h('button', { class: 'btn sm', onclick: () => applyPreset({ gray: true, c: 25, sh: 10 }) }, 'B&W'),
+      h('button', { class: 'btn sm', onclick: () => applyPreset({ temp: 35, sat: 12, exp: 6 }) }, 'Warm'),
+      h('button', { class: 'btn sm', onclick: () => applyPreset({ temp: -35, tint: 8, c: 10 }) }, 'Cool')
+    ),
+    h('h5', {}, 'Transform & Crop'),
+    sl('Angle', 'angle', -45, 45, '°'),
+    row(
+      h('button', { class: 'btn sm', onclick: () => rot(270) }, '⟲ 90°'),
+      h('button', { class: 'btn sm', onclick: () => rot(90) }, '⟳ 90°'),
+      h('button', { class: 'btn sm', onclick: () => flip(true) }, '⇋ Flip H'),
+      h('button', { class: 'btn sm', onclick: () => flip(false) }, '⇅ Flip V')
+    ),
+    row(
+      h('button', { class: 'btn sm', onclick: () => { cropOn = !cropOn; view.style.cursor = cropOn ? 'crosshair' : ''; toast(cropOn ? 'Drag on image to crop.' : 'Crop off.'); } }, '✂ Toggle Crop'),
+      h('button', { class: 'btn sm', onclick: () => { if (!cropRect || cropRect.w < 5) return toast('Drag a crop box first.', 'error'); const kx = work.width / cropRect.cw, ky = work.height / cropRect.ch, o = document.createElement('canvas'); o.width = Math.round(cropRect.w * kx); o.height = Math.round(cropRect.h * ky); o.getContext('2d').drawImage(work, Math.round(cropRect.x * kx), Math.round(cropRect.y * ky), o.width, o.height, 0, 0, o.width, o.height); work = o; crop.hidden = true; cropOn = false; render(); } }, 'Apply Crop')
+    ),
+    h('h5', {}, 'Light & Tone'),
+    sl('Exposure', 'exp'), sl('Brightness', 'b'), sl('Contrast', 'c'), sl('Highlights', 'hi'), sl('Shadows', 'sh'),
+    h('h5', {}, 'Color'),
+    sl('Saturation', 'sat'), sl('Temperature', 'temp'), sl('Tint', 'tint'),
+    h('h5', {}, 'Detail & Effects'),
+    sl('Sharpness', 'sharp', 0, 100), sl('Blur', 'blur', 0, 20, 'px'), sl('Vignette', 'vig', 0, 100),
+    h('h5', {}, 'Resize & Export'),
+    row(field('W', w), field('H', hh), h('button', { class: 'btn sm', onclick: () => { if (!work) return; const o = document.createElement('canvas'); o.width = +w.value; o.height = +hh.value; o.getContext('2d').drawImage(work, 0, 0, o.width, o.height); work = o; render(); } }, 'Resize')),
+    row(field('Format', fmt), field('Quality', q)),
+    row(
+      act('⬇ Download', async () => {
+        if (!work) throw new AppError('Open an image first.');
+        const c = applyAdj(work, 1);
+        saveBlob(await toBlob(c, 'image/' + fmt.value, +q.value / 100), `${name}_edited.${fmt.value === 'jpeg' ? 'jpg' : fmt.value}`);
+      }),
+      h('button', { class: 'btn', onclick: () => { if (!orig) return; work = clone(orig); applyPreset({}); crop.hidden = true; } }, 'Reset All')
+    )
+  );
+  const dz = dropzone({ kind: 'image', label: 'Drop an image here (JPG, PNG, WEBP…)', onFiles: async ([f]) => { orig = await fileToCanvas(f, 6000); work = clone(orig); name = baseName(f.name); applyPreset({}); } });
+  ui.append(h('div', {}, box), side); b.append(dz, h('div', { style: 'height:12px' }), ui);
+} });
+
+/* =====================================================================
+   BOOT: BENTO GRID, CATEGORY FILTER, SEARCH, DARK MODE
+   ===================================================================== */
+(function boot() {
+  const grid = $('#grid');
+  let activeCat = 'all';
+
+  TOOLS.forEach(t => {
+    const c = h('button', { class: 'card', 'data-id': t.id, 'data-cat': t.cat, 'aria-label': t.title },
+      h('div', { class: 'card-top' },
+        h('span', { class: 'ico' }, icon(t.icon)),
+        h('span', { class: 'tag' }, t.tag)
+      ),
+      h('h3', {}, t.title),
+      h('p', {}, t.desc));
+    c.addEventListener('click', () => Modal.open(t));
+    grid.append(c);
+  });
+
+  // Update category counts
+  $('#cnt-all').textContent = TOOLS.length;
+  ['organize', 'convert', 'edit', 'security'].forEach(cat => {
+    $('#cnt-' + cat).textContent = TOOLS.filter(t => t.cat === cat).length;
+  });
+
+  function filterTools() {
+    const s = $('#q').value.trim().toLowerCase();
+    let n = 0;
+    $$('.card', grid).forEach(c => {
+      const t = TOOLS.find(x => x.id === c.dataset.id);
+      const matchCat = activeCat === 'all' || t.cat === activeCat;
+      const matchSearch = !s || (t.title + ' ' + t.desc + ' ' + t.tag).toLowerCase().includes(s);
+      const ok = matchCat && matchSearch;
+      c.hidden = !ok;
+      if (ok) n++;
+    });
+    $('#none').hidden = n > 0;
+  }
+
+  $$('.nav-btn', $('#cat-nav')).forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('.nav-btn', $('#cat-nav')).forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      activeCat = btn.dataset.cat;
+      filterTools();
+    });
+  });
+
+  $('#q').addEventListener('input', filterTools);
+  $('#m-x').addEventListener('click', () => Modal.close());
+  $('#modal').addEventListener('mousedown', e => { if (e.target.id === 'modal') Modal.close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) Modal.close(); });
+
+  const tb = $('#theme'), setTheme = t => {
+    document.documentElement.dataset.theme = t;
+    tb.textContent = t === 'dark' ? '☀️ Light' : '🌙 Dark';
+    try { localStorage.setItem('vicky-studio-theme', t); } catch (e) {}
+  };
+  let saved = null; try { saved = localStorage.getItem('vicky-studio-theme'); } catch (e) {}
+  setTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  tb.addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+})();
+</script>
+</body>
+</html>
